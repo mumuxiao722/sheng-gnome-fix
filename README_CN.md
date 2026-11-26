@@ -89,10 +89,8 @@
 
 ## 构建
 
-- `./build-deb.sh` – 任何有 `dpkg-deb` 的环境皆可（如 Termux），产物输出到
-  当前目录。
-- `./build-rpm.sh` – 在 Fedora 容器/chroot 中运行（需 `rpm-build`），例如设备上
-  的 DroidSpaces Fedora-44 容器或对 Fedora 镜像 `podman run`；产物输出到当前目录。
+- `./build-deb.sh` – 在安装了 `dpkg-deb` 的 Linux 系统下运行，产物输出到当前目录。
+- `./build-rpm.sh` – 在安装了 `rpm-build` 的 Linux 系统下运行，产物输出到当前目录。
 
 ## 相关项目
 

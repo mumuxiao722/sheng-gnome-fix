@@ -101,12 +101,10 @@ drop-ins/preset and the two units to take effect. If you previously installed
 
 ## Building
 
-- `./build-deb.sh` – runs anywhere `dpkg-deb` is available (e.g. Termux);
+- `./build-deb.sh` – run on a Linux system with `dpkg-deb` installed;
   outputs the `.deb` in the current directory.
-- `./build-rpm.sh` – run inside a Fedora container/chroot (needs
-  `rpm-build`), e.g. the DroidSpaces Fedora-44 container on the device or a
-  `podman run` against a Fedora image; outputs the RPM in the current
-  directory.
+- `./build-rpm.sh` – run on a Linux system with `rpm-build` installed;
+  outputs the RPM in the current directory.
 
 ## Related Projects
 

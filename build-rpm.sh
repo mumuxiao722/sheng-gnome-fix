@@ -3,9 +3,8 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 # Build the version-independent noarch RPM and place the artifact at the repo
-# top level (sheng-gnome-fix-1.2-1.noarch.rpm). Run inside a Fedora
-# container/chroot with rpm-build available (e.g. the DroidSpaces Fedora-44
-# container, or a podman run against a Fedora image).
+# top level (sheng-gnome-fix-1.2-1.noarch.rpm). Run on a Linux system with
+# rpm-build installed.
 #
 # Usage: build-rpm.sh [RPMBUILD_TOP]   # default RPMBUILD_TOP=/tmp/rpmbuild
 set -e
