@@ -20,7 +20,7 @@
 %undefine _debugsource_packages
 Name:           sheng-gnome-fix
 Version:        1.2
-Release:        1
+Release:        2
 Summary:        GNOME sleep/display/toggle fixes for the Xiaomi Pad 6S Pro (sheng)
 
 License:        GPL-2.0-only
@@ -70,6 +70,10 @@ chmod 755 %{buildroot}/usr/libexec/sheng-fake-tablet-mode %{buildroot}/usr/libex
 
 %post
 %systemd_post sheng-fake-tablet-mode.service sheng-power-key-toggle.service
+# Enable explicitly: %systemd_post goes through systemd-update-helper, which
+# does nothing in an image build chroot, so the image used to enable these
+# services by hand.
+systemctl enable sheng-fake-tablet-mode.service sheng-power-key-toggle.service || :
 glib-compile-schemas /usr/share/glib-2.0/schemas &>/dev/null || :
 
 %preun
@@ -91,6 +95,10 @@ glib-compile-schemas /usr/share/glib-2.0/schemas &>/dev/null || :
 /usr/share/glib-2.0/schemas/zz-sheng-gnome-fix.gschema.override
 
 %changelog
+* Thu Dec 10 2026 mumuxiao722 <zy349931@163.com> - 1.2-2
+- Enable both services from %post instead of relying on the caller to run
+  systemctl enable after installation.
+
 * Wed Nov 18 2026 mumuxiao722 <zy349931@163.com> - 1.2-1
 - Report SW_TABLET_MODE from pogo-pin keyboard presence (15d9:00a3), so
   libinput no longer suspends the i2c touchpad while the cover is attached.
