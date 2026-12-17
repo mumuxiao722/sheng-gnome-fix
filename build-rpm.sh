@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 # Build the version-independent noarch RPM and place the artifact at the repo
-# top level (sheng-gnome-fix-1.2-1.noarch.rpm). Run on a Linux system with
+# top level (sheng-gnome-fix-1.3-1.noarch.rpm). Run on a Linux system with
 # rpm-build installed.
 #
 # Usage: build-rpm.sh [RPMBUILD_TOP]   # default RPMBUILD_TOP=/tmp/rpmbuild
@@ -20,14 +20,14 @@ mkdir -p "$TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
 cp "$REPO_ROOT/sheng-gnome-fix.spec" "$TOP/SPECS/"
 
 cd "$REPO_ROOT"
-tar -czf "$TOP/SOURCES/sheng-gnome-fix-1.2.tar.gz" \
+tar -czf "$TOP/SOURCES/sheng-gnome-fix-1.3.tar.gz" \
     --exclude=.git \
     --exclude=DEBIAN \
     --exclude=sheng-gnome-fix.spec \
     --exclude='build-*.sh' \
     --exclude='*.deb' \
     --exclude='*.rpm' \
-    --exclude='__pycache__' \
+    --exclude=__pycache__ \
     .
 
 rpmbuild --define "_topdir $TOP" -ba "$TOP/SPECS/sheng-gnome-fix.spec"

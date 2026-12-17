@@ -5,23 +5,21 @@
 # release. Built from this repository by build-rpm.sh; published as a
 # GitHub Release.
 #
-# Combined package for the Xiaomi Pad 6S Pro (sheng):
+# GNOME fixes for the Xiaomi Pad 6S Pro (sheng):
 #   - fake-tablet-mode:           hides gpio-keys hall sensor and deterministically
 #                                  exposes SW_TABLET_MODE to mutter for auto-rotation.
-#   - sheng-power-key-display-toggle: uses the power key to blank/restore the display
-#                                  instead of suspending.
-#   - sleep.conf.d drop-in:       disables suspend/hibernate system-wide
-#   - logind.conf.d drop-in:      ignores power key and lid events at logind level.
-#   - gschema override:           disables GNOME suspend and auto-suspend.
+#   - logind.conf.d drop-in:      keeps logind from suspending on lid events
+#                                  (sheng-fake-tablet-mode handles cover blanking).
+#   - gschema override:           disables GNOME idle-dim/ambient auto-brightness.
 #
 # Upstream NixOS implementation: DotRedstone/nixos-sheng
 
 %undefine __debug_package
 %undefine _debugsource_packages
 Name:           sheng-gnome-fix
-Version:        1.2
-Release:        2
-Summary:        GNOME sleep/display/toggle fixes for the Xiaomi Pad 6S Pro (sheng)
+Version:        1.3
+Release:        1
+Summary:        GNOME tablet-mode/display fixes for the Xiaomi Pad 6S Pro (sheng)
 
 License:        GPL-2.0-only
 URL:            https://github.com/mumuxiao722/sheng-gnome-fix
@@ -36,21 +34,16 @@ Requires:       glib2
 Requires:       systemd
 
 %description
-Disables suspend/hibernate and replaces the power key with a display toggle
-for the Xiaomi Pad 6S Pro (sheng), where deep sleep cannot be woken reliably.
+GNOME fixes for the Xiaomi Pad 6S Pro (sheng).
 
-Two small systemd services run at boot:
- - sheng-fake-tablet-mode: deterministically exposes SW_TABLET_MODE to mutter so
-   that auto-rotation works.  A udev rule hides the real gpio-keys hall
+A small systemd service runs at boot:
+ - sheng-fake-tablet-mode: deterministically exposes SW_TABLET_MODE to mutter
+   so that auto-rotation works.  A udev rule hides the real gpio-keys hall
    sensor from libinput; a virtual uinput switch reports tablet mode.
-- sheng-power-key-toggle: exclusively grabs the physical power
-    button and toggles org.gnome.Mutter.DisplayConfig PowerSaveMode on each
-    press, injecting KEY_WAKEUP to force a screen repaint on wake and locking
-    every session via loginctl so the next wake lands on the screen lock.
 
-Systemd sleep.conf.d, logind.conf.d and gschema overrides disable suspend,
-auto-suspend, and the GNOME power-button action so these functions are never
-triggered at the desktop.
+Suspend, auto-suspend and the GNOME power-button action are left at their
+defaults.  The earlier power-key display-toggle workaround and the
+system-wide suspend disable have been removed.
 
 GNOME-only: the RPM is only installed in the Fedora rootfs when the GNOME
 desktop is selected.
@@ -61,40 +54,56 @@ tar -xf %{SOURCE0}
 %install
 install -d %{buildroot}/usr
 cp -a sheng-fake-tablet-mode/usr/. %{buildroot}/usr/
-cp -a sheng-power-key-toggle/usr/. %{buildroot}/usr/
 cp -a common/usr/. %{buildroot}/usr/
 
 find %{buildroot}/usr -type f -exec chmod 644 {} +
 find %{buildroot}/usr -type d -exec chmod 755 {} +
-chmod 755 %{buildroot}/usr/libexec/sheng-fake-tablet-mode %{buildroot}/usr/libexec/sheng-power-key-toggle
+chmod 755 %{buildroot}/usr/libexec/sheng-fake-tablet-mode
 
 %post
-%systemd_post sheng-fake-tablet-mode.service sheng-power-key-toggle.service
-# Enable explicitly: %systemd_post goes through systemd-update-helper, which
-# does nothing in an image build chroot, so the image used to enable these
-# services by hand.
-systemctl enable sheng-fake-tablet-mode.service sheng-power-key-toggle.service || :
+# Clean up the removed power-key toggle from <= 1.2 upgrades.
+systemctl disable --now sheng-power-key-toggle.service >/dev/null 2>&1 || :
+rm -f /etc/systemd/system/multi-user.target.wants/sheng-power-key-toggle.service
+systemctl daemon-reload >/dev/null 2>&1 || :
+if [ $1 -eq 1 ] ; then
+    systemctl --no-reload preset sheng-fake-tablet-mode.service >/dev/null 2>&1 || :
+fi
+# Enable explicitly: systemctl preset goes through systemd-update-helper, which
+# does nothing in an image build chroot, so the image used to enable the
+# service by hand.
+systemctl enable sheng-fake-tablet-mode.service || :
 glib-compile-schemas /usr/share/glib-2.0/schemas &>/dev/null || :
 
 %preun
-%systemd_preun sheng-fake-tablet-mode.service sheng-power-key-toggle.service
+if [ $1 -eq 0 ] ; then
+    systemctl --no-reload disable --now sheng-fake-tablet-mode.service >/dev/null 2>&1 || :
+fi
 
 %postun
-%systemd_postun_with_restart sheng-fake-tablet-mode.service sheng-power-key-toggle.service
+systemctl --no-reload daemon-reload >/dev/null 2>&1 || :
+if [ $1 -ge 1 ] ; then
+    systemctl --no-reload try-restart sheng-fake-tablet-mode.service >/dev/null 2>&1 || :
+fi
 
 %files
 /usr/libexec/sheng-fake-tablet-mode
-/usr/libexec/sheng-power-key-toggle
 %{_unitdir}/sheng-fake-tablet-mode.service
-%{_unitdir}/sheng-power-key-toggle.service
 %{_presetdir}/50-sheng-gnome-fix.preset
 /usr/lib/udev/rules.d/80-sheng-gnome-fix.rules
 /usr/lib/systemd/logind.conf.d/10-sheng-gnome-fix.conf
-/usr/lib/systemd/sleep.conf.d/10-sheng-no-suspend.conf
 /usr/lib/modules-load.d/sheng-gnome-fix.conf
 /usr/share/glib-2.0/schemas/zz-sheng-gnome-fix.gschema.override
 
 %changelog
+* Thu Dec 17 2026 mumuxiao722 <zy349931@163.com> - 1.3-1
+- Remove the sheng-power-key-toggle workaround and the sleep/logind/GSettings
+  overrides that disabled suspend and the power-key action.  Suspend
+  (s2idle) and power-key wake now work on current kernels, so GNOME's
+  default suspend, auto-suspend and power-button behavior is restored.
+- Keep sheng-fake-tablet-mode for deterministic auto-rotation and cover
+  blanking, the udev rule, and the logind lid-switch ignore used by cover
+  blanking.
+
 * Thu Dec 10 2026 mumuxiao722 <zy349931@163.com> - 1.2-2
 - Enable both services from %post instead of relying on the caller to run
   systemctl enable after installation.

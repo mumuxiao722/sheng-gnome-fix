@@ -6,9 +6,12 @@ set -e
 # The udev rule must exist before the physical device is enumerated, but this
 # rule is installed into the image so the runtime path is covered on boot.
 udevadm control --reload-rules 2>/dev/null || true
+# Clean up the removed power-key toggle from <= 1.2 upgrades.
+systemctl disable --now sheng-power-key-toggle.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/multi-user.target.wants/sheng-power-key-toggle.service
 systemctl daemon-reload 2>/dev/null || true
-systemctl preset sheng-fake-tablet-mode.service sheng-power-key-toggle.service >/dev/null 2>&1 || \
-	systemctl enable sheng-fake-tablet-mode.service sheng-power-key-toggle.service >/dev/null 2>&1 || true
+systemctl preset sheng-fake-tablet-mode.service >/dev/null 2>&1 || \
+	systemctl enable sheng-fake-tablet-mode.service >/dev/null 2>&1 || true
 
 # zz-sheng-gnome-fix.gschema.override only applies once the schema cache is
 # rebuilt. Depends guarantees glib-compile-schemas is present.
